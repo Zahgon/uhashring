@@ -45,53 +45,7 @@ class HashRing:
 
         :param nodes: nodes used to create the continuum (see doc for format).
         """
-        if isinstance(nodes, str):
-            nodes = [nodes]
-        elif not isinstance(nodes, (dict, list)):
-            raise ValueError(
-                "nodes configuration should be a list or a dict," " got {}".format(type(nodes))
-            )
-
-        conf_changed = False
-        for node in nodes:
-            conf = {
-                "hostname": node,
-                "instance": None,
-                "nodename": node,
-                "port": None,
-                "vnodes": self._default_vnodes,
-                "weight": 1,
-            }
-            current_conf = self.runtime._nodes.get(node, {})
-            nodename = node
-            # new node, trigger a ring update
-            if not current_conf:
-                conf_changed = True
-            # complex config
-            if isinstance(nodes, dict):
-                node_conf = nodes[node]
-                if isinstance(node_conf, int):
-                    conf["weight"] = node_conf
-                elif isinstance(node_conf, dict):
-                    for k, v in node_conf.items():
-                        if k in conf:
-                            conf[k] = v
-                            # changing those config trigger a ring update
-                            if k in ["nodename", "vnodes", "weight"]:
-                                if current_conf.get(k) != v:
-                                    conf_changed = True
-                else:
-                    raise ValueError(
-                        "node configuration should be a dict or an int,"
-                        " got {}".format(type(node_conf))
-                    )
-            if self._weight_fn:
-                conf["weight"] = self._weight_fn(**conf)
-            # changing the weight of a node trigger a ring update
-            if current_conf.get("weight") != conf["weight"]:
-                conf_changed = True
-            self.runtime._nodes[nodename] = conf
-        return conf_changed
+        pass
 
     def __delitem__(self, nodename):
         """Remove the given node.
@@ -131,11 +85,7 @@ class HashRing:
 
         :param key: the key to hash and look for.
         """
-        p = bisect(self.runtime._keys, self.hashi(key))
-        if p == len(self.runtime._keys):
-            return 0
-        else:
-            return p
+        pass
 
     def _get(self, key, what):
         """Generic getter magic method.
@@ -150,33 +100,18 @@ class HashRing:
             - tuple: ketama compatible (pos, name) tuple
             - weight: node weight
         """
-        if not self.runtime._ring:
-            return None
-
-        pos = self._get_pos(key)
-        if what == "pos":
-            return pos
-
-        nodename = self.runtime._ring[self.runtime._keys[pos]]
-        if what in ["hostname", "instance", "port", "weight"]:
-            return self.runtime._nodes[nodename][what]
-        elif what == "dict":
-            return self.runtime._nodes[nodename]
-        elif what == "nodename":
-            return nodename
-        elif what == "tuple":
-            return (self.runtime._keys[pos], nodename)
+        pass
 
     def get(self, key):
         """Returns the node object dict matching the hashed key.
 
         :param key: the key to look for.
         """
-        return self._get(key, "dict")
+        pass
 
     def get_instances(self):
         """Returns a list of the instances of all the configured nodes."""
-        return [c.get("instance") for c in self.runtime._nodes.values() if c.get("instance")]
+        pass
 
     def get_key(self, key):
         """Alias of ketama hashi method, returns the hash of the given key.
@@ -185,57 +120,57 @@ class HashRing:
 
         :param key: the key to look for.
         """
-        return self.hashi(key)
+        pass
 
     def get_node(self, key):
         """Returns the node name of the node matching the hashed key.
 
         :param key: the key to look for.
         """
-        return self._get(key, "nodename")
+        pass
 
     def get_node_hostname(self, key):
         """Returns the hostname of the node matching the hashed key.
 
         :param key: the key to look for.
         """
-        return self._get(key, "hostname")
+        pass
 
     def get_node_port(self, key):
         """Returns the port of the node matching the hashed key.
 
         :param key: the key to look for.
         """
-        return self._get(key, "port")
+        pass
 
     def get_node_pos(self, key):
         """Returns the index position of the node matching the hashed key.
 
         :param key: the key to look for.
         """
-        return self._get(key, "pos")
+        pass
 
     def get_node_weight(self, key):
         """Returns the weight of the node matching the hashed key.
 
         :param key: the key to look for.
         """
-        return self._get(key, "weight")
+        pass
 
     def get_nodes(self):
         """Returns a list of the names of all the configured nodes."""
-        return self.runtime._nodes.keys()
+        pass
 
     def get_points(self):
         """Returns a ketama compatible list of (position, nodename) tuples."""
-        return [(k, self.runtime._ring[k]) for k in self.runtime._keys]
+        pass
 
     def get_server(self, key):
         """Returns a ketama compatible (position, nodename) tuple.
 
         :param key: the key to look for.
         """
-        return self._get(key, "tuple")
+        pass
 
     def iterate_nodes(self, key, distinct=True):
         """hash_ring compatibility implementation.
@@ -247,22 +182,11 @@ class HashRing:
         if `distinct` is set, then the nodes returned will be unique,
         i.e. no virtual copies will be returned.
         """
-        if not self.runtime._ring:
-            yield None
-        else:
-            for node in self.range(key, unique=distinct):
-                yield node["nodename"]
+        pass
 
     def print_continuum(self):
         """Prints a ketama compatible continuum report."""
-        numpoints = len(self.runtime._keys)
-        if numpoints:
-            print(f"Numpoints in continuum: {numpoints}")
-        else:
-            print("Continuum empty")
-        for p in self.get_points():
-            point, node = p
-            print(f"{node} ({point})")
+        pass
 
     def range(self, key, size=None, unique=True):
         """Returns a generator of nodes' configuration available
@@ -272,69 +196,39 @@ class HashRing:
         :param size: limit the list to at most this number of nodes.
         :param unique: a node may only appear once in the list (default True).
         """
-        all_nodes = set()
-        if unique:
-            size = size or len(self.runtime._nodes)
-        else:
-            all_nodes = []
-
-        pos = self._get_pos(key)
-        for key in self.runtime._keys[pos:]:
-            nodename = self.runtime._ring[key]
-            if unique:
-                if nodename in all_nodes:
-                    continue
-                all_nodes.add(nodename)
-            else:
-                all_nodes.append(nodename)
-            yield self.runtime._nodes[nodename]
-            if len(all_nodes) == size:
-                break
-        else:
-            for i, key in enumerate(self.runtime._keys):
-                if i < pos:
-                    nodename = self.runtime._ring[key]
-                    if unique:
-                        if nodename in all_nodes:
-                            continue
-                        all_nodes.add(nodename)
-                    else:
-                        all_nodes.append(nodename)
-                    yield self.runtime._nodes[nodename]
-                    if len(all_nodes) == size:
-                        break
+        pass
 
     def regenerate(self):
-        self.runtime._create_ring(self.runtime._nodes.items())
+        pass
 
     @property
     def conf(self):
-        return self.runtime._nodes
+        pass
 
     nodes = conf
 
     @property
     def distribution(self):
-        return self.runtime._distribution
+        pass
 
     @property
     def ring(self):
-        return self.runtime._ring
+        pass
 
     continuum = ring
 
     @property
     def size(self):
-        return len(self.runtime._ring)
+        pass
 
     @property
     def _ring(self):
-        return self.runtime._ring
+        pass
 
     @property
     def _nodes(self):
-        return self.runtime._nodes
+        pass
 
     @property
     def _keys(self):
-        return self.runtime._keys
+        pass
